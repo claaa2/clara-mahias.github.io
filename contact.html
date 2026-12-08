@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14213d">
+  <meta name="description" content="Page de contact : demandes de cours, de coaching et offres de recrutement en CDD ou CDI.">
+  <title>Me contacter · Clara Mahias</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#contenu">Aller au contenu</a>
+  <header class="site-header">
+    <div class="wrap navigation">
+      <a class="brand" href="./index.html"><span class="brand-icon" aria-hidden="true">✳</span><span>Clara Mahias</span></a>
+      <nav aria-label="Navigation principale">
+        <a href="./index.html#parcours">Parcours</a>
+        <a href="./index.html#themes">Thèmes</a>
+        <a href="./index.html#prestations">Prestations</a>
+        <a class="nav-contact" href="./contact.html" aria-current="page">Contact</a>
+      </nav>
+    </div>
+  </header>
+  <main id="contenu" class="contact">
+    <div class="section wrap contact-grid">
+      <header class="section-heading">
+        <a class="back" href="./index.html">← Retour à l’accueil</a>
+        <p class="kicker">Contact</p>
+        <h1 style="font-size:clamp(2.5rem,5.5vw,4.5rem);line-height:.99">Me contacter</h1>
+        <p>Cette page accepte les <strong>demandes de cours</strong>, les <strong>demandes de coaching</strong> et les <strong>offres de recrutement en CDD ou en CDI</strong>.</p>
+        <div class="workflow">
+          <span aria-hidden="true">✳</span>
+          <div>
+            <strong>Mes thèmes</strong>
+            <ul style="margin:6px 0 0;padding-left:18px;color:#e3e7f2;font-size:.9rem">
+              <li>Prise de parole (oral, entretien, aisance en groupe)</li>
+              <li>Sport (encadrement de jeunes en stage sportif)</li>
+              <li>Marketing (bases, connaissance client)</li>
+              <li>Textile (textiles techniques outdoor)</li>
+              <li>Vente et relation client</li>
+            </ul>
+          </div>
+        </div>
+      </header>
+
+      <form id="demande" novalidate>
+        <p class="form-note">Les champs marqués d’un * sont obligatoires.</p>
+        <div class="form-row">
+          <label for="nom">Nom complet *
+            <input id="nom" name="nom" type="text" autocomplete="name" minlength="2" maxlength="80" required>
+          </label>
+          <label for="email">Adresse e-mail *
+            <input id="email" name="email" type="email" autocomplete="email" required>
+          </label>
+        </div>
+        <label for="organisation">Organisation (entreprise, école…)
+          <input id="organisation" name="organisation" type="text" autocomplete="organization" maxlength="120">
+        </label>
+        <label for="message">Votre message *
+          <textarea id="message" name="message" rows="5" minlength="10" maxlength="1500" placeholder="Votre demande de cours, de coaching, ou votre offre de CDD / CDI…" required></textarea>
+        </label>
+        <div class="form-row">
+          <label for="date_souhaitee">Date souhaitée
+            <input id="date_souhaitee" name="date_souhaitee" type="date">
+            <span class="field-hint">Le créneau sert seulement pour un coaching.</span>
+          </label>
+          <label for="heure_souhaitee">Heure souhaitée
+            <select id="heure_souhaitee" name="heure_souhaitee">
+              <option value=""></option>
+              <option value="09:00">09:00</option>
+              <option value="12:30">12:30</option>
+              <option value="17:00">17:00</option>
+              <option value="18:00">18:00</option>
+            </select>
+          </label>
+        </div>
+        <button type="submit" class="button primary" id="envoyer">Envoyer ma demande</button>
+        <p id="retour" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </main>
+  <footer><div class="wrap footer-row"><a class="brand" href="./index.html"><span class="brand-icon" aria-hidden="true">✳</span>Clara Mahias</a><span>L2 économie-gestion · ESDHEM</span><a href="./index.html">Retour à l’accueil</a></div></footer>
+
+  <script>
+    // URL de production du Webhook n8n (à remplacer après publication du workflow)
+    const WEBHOOK_URL = "REMPLACER_PAR_URL_PRODUCTION";
+
+    const form = document.getElementById("demande");
+    const bouton = document.getElementById("envoyer");
+    const retour = document.getElementById("retour");
+    const champDate = document.getElementById("date_souhaitee");
+
+    // Date minimum : aujourd'hui (heure locale)
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    champDate.min = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+
+    function afficher(type, texte, reference) {
+      retour.className = type === "ok" ? "retour-ok" : "retour-err";
+      retour.textContent = "";
+      const p = document.createElement("span");
+      p.textContent = texte;
+      retour.appendChild(p);
+      if (reference) {
+        retour.appendChild(document.createElement("br"));
+        const lab = document.createElement("span");
+        lab.textContent = "Votre référence : ";
+        const ref = document.createElement("strong");
+        ref.textContent = reference;
+        retour.appendChild(lab);
+        retour.appendChild(ref);
+      }
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        afficher("err", "Vérifiez votre nom (2 à 80 caractères), votre e-mail et votre message (10 à 1500 caractères).");
+        return;
+      }
+
+      const corps = new URLSearchParams();
+      ["nom", "email", "organisation", "message", "date_souhaitee", "heure_souhaitee"].forEach((nom) => {
+        corps.append(nom, form.elements[nom].value.trim());
+      });
+
+      bouton.disabled = true;
+      bouton.textContent = "Envoi en cours…";
+      afficher("ok", "Envoi de votre demande…");
+
+      try {
+        const reponse = await fetch(WEBHOOK_URL, {
+          method: "POST",
+          body: corps
+        });
+
+        let donnees = null;
+        try { donnees = await reponse.json(); } catch (e) { donnees = null; }
+
+        if (reponse.status === 200 && donnees && donnees.ok === true) {
+          afficher("ok", donnees.message || "Demande reçue.", donnees.reference || "");
+          form.reset();
+        } else if (reponse.status === 400) {
+          afficher("err", (donnees && donnees.message) || "Vérifiez votre nom, votre e-mail et votre message.");
+        } else {
+          afficher("err", "L’envoi a échoué. Merci de réessayer plus tard.");
+        }
+      } catch (erreur) {
+        afficher("err", "L’envoi a échoué. Merci de réessayer plus tard.");
+      } finally {
+        bouton.disabled = false;
+        bouton.textContent = "Envoyer ma demande";
+      }
+    });
+  </script>
+</body>
+</html>
